@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6
+    container_name: smart-device-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: smart-device-platform
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - smart-device-network
+
+  app:
+    build: .
+    container_name: smart-device-app
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      MONGODB_URI: mongodb://admin:password123@mongodb:27017/smart-device-platform?authSource=admin
+      JWT_SECRET: production-secret-key-change-this
+      JWT_EXPIRE: 7d
+      RATE_LIMIT_WINDOW_MS: 60000
+      RATE_LIMIT_MAX_REQUESTS: 100
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongodb
+    networks:
+      - smart-device-network
+    command: node server.js
+
+volumes:
+  mongodb_data:
+
+networks:
+  smart-device-network:
+    driver: bridge
